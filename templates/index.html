@@ -1,247 +1,1050 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8" />
-<title>Dynamic Formation Lineup</title>
-<style>
-  body {
-    font-family: Arial, sans-serif;
-    background: #0b3d0b;
-    color: white;
-    padding: 20px;
-    text-align: center;
-  }
-  select, input, button {
-    padding: 8px;
-    font-size: 16px;
-    margin: 5px;
-    border-radius: 5px;
-  }
-  #pitch {
-    position: relative;
-    width: 600px;
-    height: 800px;
-    margin: 20px auto;
-    background: linear-gradient(#388e3c 0%, #0b3d0b 100%);
-    border: 3px solid white;
-    border-radius: 15px;
-  }
-  .position {
-    position: absolute;
-    width: 70px;
-    height: 70px;
-    background: #388e3c;
-    border: 2px solid white;
-    border-radius: 50%;
-    color: white;
-    font-weight: bold;
-    cursor: move;
-    user-select: none;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    padding: 2px;
-    box-sizing: border-box;
-    text-align: center;
-    font-size: 12px;
-  }
-  .position img {
-    width: 40px;
-    height: 40px;
-    border-radius: 50%;
-    border: 1px solid white;
-    margin-bottom: 2px;
-    object-fit: cover;
-  }
-</style>
+  <meta charset="UTF-8" />
+  <title>Football Lineup with Player Search</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #0b3d0b;
+      color: white;
+      text-align: center;
+      padding: 20px;
+      margin: 0;
+    }
+
+    .controls {
+      background: rgba(255,255,255,0.1);
+      padding: 20px;
+      border-radius: 10px;
+      margin-bottom: 20px;
+      display: inline-block;
+      max-width: 800px;
+    }
+
+    .mode-toggle {
+      background: rgba(255,255,255,0.2);
+      padding: 15px;
+      border-radius: 10px;
+      margin-bottom: 15px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 15px;
+    }
+
+    .toggle-switch {
+      position: relative;
+      width: 60px;
+      height: 30px;
+      background: #ccc;
+      border-radius: 30px;
+      cursor: pointer;
+      transition: all 0.3s;
+    }
+
+    .toggle-switch.active {
+      background: #4CAF50;
+    }
+
+    .toggle-slider {
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 24px;
+      height: 24px;
+      background: white;
+      border-radius: 50%;
+      transition: all 0.3s;
+    }
+
+    .toggle-switch.active .toggle-slider {
+      transform: translateX(30px);
+    }
+
+    .mode-label {
+      font-weight: bold;
+      font-size: 16px;
+    }
+
+    .mode-label.active {
+      color: #4CAF50;
+    }
+
+    select, input, button {
+      padding: 10px;
+      font-size: 16px;
+      margin: 8px;
+      border-radius: 8px;
+      border: none;
+      background: white;
+      color: #333;
+    }
+
+    button {
+      background: #4CAF50;
+      color: white;
+      cursor: pointer;
+      font-weight: bold;
+      transition: background 0.3s;
+    }
+
+    button:hover {
+      background: #45a049;
+    }
+
+    button:disabled {
+      background: #ccc;
+      cursor: not-allowed;
+    }
+
+    .custom-controls {
+      background: rgba(255,165,0,0.1);
+      border: 2px solid #FFA500;
+      border-radius: 8px;
+      padding: 15px;
+      margin-top: 10px;
+    }
+
+    .custom-controls h3 {
+      margin: 0 0 10px 0;
+      color: #FFA500;
+    }
+
+    .image-upload {
+      margin: 10px 0;
+    }
+
+    .image-preview {
+      display: inline-block;
+      margin: 5px;
+      position: relative;
+    }
+
+    .image-preview img {
+      width: 50px;
+      height: 50px;
+      border-radius: 50%;
+      border: 2px solid #FFA500;
+      object-fit: cover;
+      cursor: pointer;
+    }
+
+    .image-preview .remove-img {
+      position: absolute;
+      top: -5px;
+      right: -5px;
+      background: red;
+      color: white;
+      border-radius: 50%;
+      width: 20px;
+      height: 20px;
+      font-size: 12px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #pitch {
+      position: relative;
+      width: 600px;
+      height: 800px;
+      margin: 20px auto;
+      background: linear-gradient(180deg, #2e7d32 0%, #1b5e20 50%, #0d4720 100%);
+      border: 4px solid white;
+      border-radius: 15px;
+      user-select: none;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+    }
+
+    /* Field markings */
+    #pitch::before {
+      content: '';
+      position: absolute;
+      top: 50%;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: white;
+      transform: translateY(-50%);
+    }
+
+    #pitch::after {
+      content: '';
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 120px;
+      height: 120px;
+      border: 2px solid white;
+      border-radius: 50%;
+      transform: translate(-50%, -50%);
+    }
+
+    .position {
+      position: absolute;
+      width: 80px;
+      height: 80px;
+      background: linear-gradient(145deg, #4CAF50, #2e7d32);
+      border: 3px solid white;
+      border-radius: 50%;
+      color: white;
+      font-weight: bold;
+      cursor: grab;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      font-size: 11px;
+      transform: translate(-50%, -50%);
+      transition: all 0.2s ease;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+    }
+
+    .position.custom-mode {
+      background: linear-gradient(145deg, #FF8C00, #FF6347);
+    }
+
+    .position:hover {
+      transform: translate(-50%, -50%) scale(1.05);
+      box-shadow: 0 6px 20px rgba(0,0,0,0.4);
+    }
+
+    .position.dragging {
+      cursor: grabbing;
+      opacity: 0.8;
+      transform: translate(-50%, -50%) scale(1.1);
+      z-index: 1000;
+    }
+
+    .position img {
+      width: 50px;
+      height: 50px;
+      border-radius: 50%;
+      border: 2px solid white;
+      object-fit: cover;
+      pointer-events: none;
+      margin-bottom: 2px;
+    }
+
+    .position .player-name {
+      font-size: 9px;
+      font-weight: bold;
+      text-shadow: 1px 1px 2px rgba(0,0,0,0.7);
+      max-width: 70px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    #searchResults {
+      max-width: 700px;
+      margin: 20px auto;
+      background: white;
+      color: black;
+      border-radius: 12px;
+      overflow: hidden;
+      max-height: 300px;
+      overflow-y: auto;
+      box-shadow: 0 5px 20px rgba(0,0,0,0.3);
+    }
+
+    #searchResults .result {
+      cursor: pointer;
+      padding: 12px;
+      display: flex;
+      align-items: center;
+      border-bottom: 1px solid #eee;
+      transition: background 0.2s;
+    }
+
+    #searchResults .result:hover {
+      background: #f0f8ff;
+    }
+
+    #searchResults .result:last-child {
+      border-bottom: none;
+    }
+
+    #searchResults img {
+      width: 50px;
+      height: 50px;
+      border-radius: 50%;
+      margin-right: 15px;
+      object-fit: cover;
+      border: 2px solid #ddd;
+    }
+
+    .result-info {
+      flex: 1;
+      text-align: left;
+    }
+
+    .result-name {
+      font-weight: bold;
+      font-size: 16px;
+      margin-bottom: 2px;
+    }
+
+    .result-details {
+      font-size: 12px;
+      color: #666;
+    }
+
+    .loading {
+      padding: 20px;
+      color: #666;
+      text-align: center;
+    }
+
+    .error {
+      padding: 20px;
+      color: #d32f2f;
+      text-align: center;
+      background: #ffebee;
+      border-radius: 8px;
+      margin: 10px;
+    }
+
+    .no-results {
+      padding: 20px;
+      color: #666;
+      text-align: center;
+      font-style: italic;
+    }
+
+    .api-status {
+      margin: 10px;
+      padding: 8px;
+      border-radius: 5px;
+      font-size: 12px;
+    }
+
+    .api-status.error {
+      background: #ffcdd2;
+      color: #c62828;
+    }
+
+    .api-status.success {
+      background: #c8e6c9;
+      color: #2e7d32;
+    }
+
+    .api-status.custom {
+      background: #fff3cd;
+      color: #856404;
+    }
+
+    .preset-avatars {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      justify-content: center;
+      margin: 10px 0;
+    }
+
+    .preset-avatar {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      border: 2px solid #FFA500;
+      cursor: pointer;
+      transition: transform 0.2s;
+    }
+
+    .preset-avatar:hover {
+      transform: scale(1.1);
+    }
+
+    .custom-player-form {
+      background: rgba(255,255,255,0.1);
+      padding: 15px;
+      border-radius: 8px;
+      margin: 10px 0;
+    }
+  </style>
 </head>
 <body>
-<h1>Football Lineup with Dynamic Formation</h1>
 
-<label for="formationSelect">Choose formation:</label>
-<select id="formationSelect"></select>
+<h1>🏆 Football Lineup Editor</h1>
 
-<label for="positionSelect">Select position:</label>
-<select id="positionSelect"></select>
+<div class="controls">
+  <!-- Mode Toggle -->
+  <div class="mode-toggle">
+    <span class="mode-label" id="realModeLabel">⚽ Real Players</span>
+    <div class="toggle-switch" id="modeToggle" onclick="toggleMode()">
+      <div class="toggle-slider"></div>
+    </div>
+    <span class="mode-label" id="customModeLabel">👥 Custom Mode</span>
+  </div>
 
-<input type="text" id="manualNameInput" placeholder="Enter player name..." />
-<button onclick="assignManualName()">Assign Name</button>
+  <!-- Formation Controls -->
+  <div>
+    <label>Formation:
+      <select id="formationSelect"></select>
+    </label>
+    <label>Position:
+      <select id="positionSelect"></select>
+    </label>
+  </div>
 
+  <!-- Real Player Search -->
+  <div id="realPlayerControls">
+    <input type="text" id="searchPlayerInput" placeholder="Search player name (e.g., Messi, Ronaldo)..." />
+    <button onclick="searchPlayer()" id="searchBtn">🔍 Search Player</button>
+  </div>
+
+  <!-- Custom Player Controls -->
+  <div id="customPlayerControls" class="custom-controls" style="display: none;">
+    <h3>🎨 Create Custom Player</h3>
+    <div class="custom-player-form">
+      <input type="text" id="customPlayerName" placeholder="Enter player name (e.g., John, Sarah, Me)..." />
+      <button onclick="addCustomPlayer()" id="addCustomBtn">➕ Add Player</button>
+    </div>
+
+    <div class="image-upload">
+      <label>📷 Upload Player Image (optional):</label>
+      <input type="file" id="imageUpload" accept="image/*" onchange="previewImage()" />
+    </div>
+
+    <div>
+      <label>🎭 Or choose preset avatar:</label>
+      <div class="preset-avatars">
+        <img src="data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNDAiIGhlaWdodD0iNDAiIHZpZXdCb3g9IjAgMCA0MCA0MCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPGNpcmNsZSBjeD0iMjAiIGN5PSIyMCIgcj0iMjAiIGZpbGw9IiM0Q0FGNTAIC8dGciY2xhc3M9InByZXNldC1hdmF0YXIiIG9uY2xpY2s9InNlbGVjdFByZXNldEF2YXRhcigndGhpcy5zcmMpIiAvPgo=" class="preset-avatar" onclick="selectPresetAvatar(this.src)" />
+        <img src="data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNDAiIGhlaWdodD0iNDAiIHZpZXdCb3g9IjAgMCA0MCA0MCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPGNpcmNsZSBjeD0iMjAiIGN5PSIyMCIgcj0iMjAiIGZpbGw9IiNGRjQ1ODAIC8dGciY2xhc3M9InByZXNldC1hdmF0YXIiIG9uY2xpY2s9InNlbGVjdFByZXNldEF2YXRhcigndGhpcy5zcmMpIiAvPgo=" class="preset-avatar" onclick="selectPresetAvatar(this.src)" />
+        <img src="data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNDAiIGhlaWdodD0iNDAiIHZpZXdCb3g9IjAgMCA0MCA0MCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPGNpcmNsZSBjeD0iMjAiIGN5PSIyMCIgcj0iMjAiIGZpbGw9IiMyMTk2RjMiLz4KPHN2ZyB3aWR0aD0iMjQiIGhlaWdodD0iMjQiIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIiB4PSI4IiB5PSI4Ij4KPHN2ZyB3aWR0aD0iNDAiIGhlaWdodD0iNDAiIHZpZXdCb3g9IjAgMCA0MCA0MCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPGNpcmNsZSBjeD0iMjAiIGN5PSIyMCIgcj0iMjAiIGZpbGw9IiNGRjk4MDAIC8dGciY2xhc3M9InByZXNldC1hdmF0YXIiIG9uY2xpY2s9InNlbGVjdFByZXNldEF2YXRhcigndGhpcy5zcmMpIiAvPgo=" class="preset-avatar" onclick="selectPresetAvatar(this.src)" />
+      </div>
+    </div>
+
+    <div id="imagePreview" style="margin: 10px 0;"></div>
+  </div>
+</div>
+
+<div id="apiStatus" class="api-status" style="display: none;"></div>
+<div id="searchResults"></div>
 <div id="pitch"></div>
 
 <script>
+// Formation configurations with optimized positions
 const formations = {
-  "433": [
-    { pos: "GK", x: 50, y: 90 },
-    { pos: "LB", x: 12, y: 70 },
-    { pos: "CB1", x: 35, y: 75 },
-    { pos: "CB2", x: 65, y: 75 },
-    { pos: "RB", x: 88, y: 70 },
-    { pos: "CM1", x: 30, y: 50 },
-    { pos: "CM2", x: 50, y: 55 },
-    { pos: "CM3", x: 70, y: 50 },
+  "4-3-3": [
+    { pos: "GK", x: 50, y: 92 },
+    { pos: "LB", x: 15, y: 75 },
+    { pos: "CB", x: 35, y: 75 },
+    { pos: "CB", x: 65, y: 75 },
+    { pos: "RB", x: 85, y: 75 },
+    { pos: "CM", x: 30, y: 55 },
+    { pos: "CM", x: 50, y: 52 },
+    { pos: "CM", x: 70, y: 55 },
     { pos: "LW", x: 15, y: 30 },
-    { pos: "ST", x: 50, y: 25 },
+    { pos: "ST", x: 50, y: 20 },
     { pos: "RW", x: 85, y: 30 }
   ],
-  "442": [
-    { pos: "GK", x: 50, y: 90 },
-    { pos: "LB", x: 12, y: 70 },
-    { pos: "CB1", x: 35, y: 75 },
-    { pos: "CB2", x: 65, y: 75 },
-    { pos: "RB", x: 88, y: 70 },
-    { pos: "LM", x: 20, y: 50 },
-    { pos: "CM1", x: 40, y: 55 },
-    { pos: "CM2", x: 60, y: 55 },
-    { pos: "RM", x: 80, y: 50 },
-    { pos: "ST1", x: 40, y: 25 },
-    { pos: "ST2", x: 60, y: 25 }
+  "4-4-2": [
+    { pos: "GK", x: 50, y: 92 },
+    { pos: "LB", x: 15, y: 75 },
+    { pos: "CB", x: 35, y: 75 },
+    { pos: "CB", x: 65, y: 75 },
+    { pos: "RB", x: 85, y: 75 },
+    { pos: "LM", x: 20, y: 55 },
+    { pos: "CM", x: 40, y: 55 },
+    { pos: "CM", x: 60, y: 55 },
+    { pos: "RM", x: 80, y: 55 },
+    { pos: "ST", x: 35, y: 25 },
+    { pos: "ST", x: 65, y: 25 }
   ],
-  "352": [
-    { pos: "GK", x: 50, y: 90 },
-    { pos: "LCB", x: 25, y: 75 },
-    { pos: "CCB", x: 50, y: 75 },
-    { pos: "RCB", x: 75, y: 75 },
-    { pos: "LM", x: 15, y: 55 },
-    { pos: "CM1", x: 35, y: 55 },
+  "4-2-3-1": [
+    { pos: "GK", x: 50, y: 92 },
+    { pos: "LB", x: 15, y: 75 },
+    { pos: "CB", x: 35, y: 75 },
+    { pos: "CB", x: 65, y: 75 },
+    { pos: "RB", x: 85, y: 75 },
+    { pos: "CDM", x: 35, y: 60 },
+    { pos: "CDM", x: 65, y: 60 },
+    { pos: "LW", x: 15, y: 40 },
     { pos: "CAM", x: 50, y: 45 },
-    { pos: "CM2", x: 65, y: 55 },
-    { pos: "RM", x: 85, y: 55 },
-    { pos: "ST1", x: 40, y: 25 },
-    { pos: "ST2", x: 60, y: 25 }
-  ],
-  "4222": [
-    { pos: "GK", x: 50, y: 90 },
-    { pos: "LB", x: 15, y: 70 },
-    { pos: "CB1", x: 35, y: 75 },
-    { pos: "CB2", x: 65, y: 75 },
-    { pos: "RB", x: 85, y: 70 },
-    { pos: "CDM1", x: 35, y: 60 },
-    { pos: "CDM2", x: 65, y: 60 },
-    { pos: "CAM1", x: 35, y: 45 },
-    { pos: "CAM2", x: 65, y: 45 },
-    { pos: "ST1", x: 45, y: 25 },
-    { pos: "ST2", x: 55, y: 25 }
-  ],
-  "3241": [
-    { pos: "GK", x: 50, y: 90 },
-    { pos: "LCB", x: 30, y: 75 },
-    { pos: "CCB", x: 50, y: 75 },
-    { pos: "RCB", x: 70, y: 75 },
-    { pos: "LWB", x: 15, y: 55 },
-    { pos: "RWB", x: 85, y: 55 },
-    { pos: "CM1", x: 35, y: 55 },
-    { pos: "CM2", x: 65, y: 55 },
-    { pos: "CAM", x: 50, y: 40 },
-    { pos: "LW", x: 30, y: 25 },
-    { pos: "RW", x: 70, y: 25 }
-  ],
-  "3421": [
-    { pos: "GK", x: 50, y: 90 },
-    { pos: "LCB", x: 25, y: 75 },
-    { pos: "CCB", x: 50, y: 75 },
-    { pos: "RCB", x: 75, y: 75 },
-    { pos: "LDM", x: 35, y: 60 },
-    { pos: "RDM", x: 65, y: 60 },
-    { pos: "LAM", x: 30, y: 45 },
-    { pos: "RAM", x: 70, y: 45 },
-    { pos: "AM", x: 50, y: 35 },
-    { pos: "LW", x: 20, y: 25 },
-    { pos: "RW", x: 80, y: 25 },
+    { pos: "RW", x: 85, y: 40 },
     { pos: "ST", x: 50, y: 20 }
   ],
-  "3331": [
-    { pos: "GK", x: 50, y: 90 },
-    { pos: "LCB", x: 30, y: 75 },
-    { pos: "CCB", x: 50, y: 75 },
-    { pos: "RCB", x: 70, y: 75 },
-    { pos: "LDM", x: 25, y: 60 },
-    { pos: "DM", x: 50, y: 60 },
-    { pos: "RDM", x: 75, y: 60 },
-    { pos: "LM", x: 20, y: 45 },
-    { pos: "AM", x: 50, y: 45 },
-    { pos: "RM", x: 80, y: 45 },
-    { pos: "ST", x: 50, y: 25 }
+  "3-5-2": [
+    { pos: "GK", x: 50, y: 92 },
+    { pos: "CB", x: 25, y: 75 },
+    { pos: "CB", x: 50, y: 75 },
+    { pos: "CB", x: 75, y: 75 },
+    { pos: "LM", x: 10, y: 55 },
+    { pos: "CM", x: 30, y: 50 },
+    { pos: "CM", x: 50, y: 45 },
+    { pos: "CM", x: 70, y: 50 },
+    { pos: "RM", x: 90, y: 55 },
+    { pos: "ST", x: 35, y: 20 },
+    { pos: "ST", x: 65, y: 20 }
+  ],
+  "4-1-4-1": [
+    { pos: "GK", x: 50, y: 92 },
+    { pos: "LB", x: 15, y: 75 },
+    { pos: "CB", x: 35, y: 75 },
+    { pos: "CB", x: 65, y: 75 },
+    { pos: "RB", x: 85, y: 75 },
+    { pos: "CDM", x: 50, y: 62 },
+    { pos: "LM", x: 15, y: 45 },
+    { pos: "CM", x: 35, y: 45 },
+    { pos: "CM", x: 65, y: 45 },
+    { pos: "RM", x: 85, y: 45 },
+    { pos: "ST", x: 50, y: 20 }
+  ],
+  "5-3-2": [
+    { pos: "GK", x: 50, y: 92 },
+    { pos: "LWB", x: 10, y: 75 },
+    { pos: "CB", x: 25, y: 80 },
+    { pos: "CB", x: 50, y: 80 },
+    { pos: "CB", x: 75, y: 80 },
+    { pos: "RWB", x: 90, y: 75 },
+    { pos: "CM", x: 30, y: 50 },
+    { pos: "CM", x: 50, y: 45 },
+    { pos: "CM", x: 70, y: 50 },
+    { pos: "ST", x: 35, y: 20 },
+    { pos: "ST", x: 65, y: 20 }
+  ],
+  "3-4-3": [
+    { pos: "GK", x: 50, y: 92 },
+    { pos: "CB", x: 25, y: 75 },
+    { pos: "CB", x: 50, y: 75 },
+    { pos: "CB", x: 75, y: 75 },
+    { pos: "LM", x: 15, y: 55 },
+    { pos: "CM", x: 35, y: 50 },
+    { pos: "CM", x: 65, y: 50 },
+    { pos: "RM", x: 85, y: 55 },
+    { pos: "LW", x: 20, y: 25 },
+    { pos: "ST", x: 50, y: 20 },
+    { pos: "RW", x: 80, y: 25 }
+  ],
+  "4-5-1": [
+    { pos: "GK", x: 50, y: 92 },
+    { pos: "LB", x: 15, y: 75 },
+    { pos: "CB", x: 35, y: 75 },
+    { pos: "CB", x: 65, y: 75 },
+    { pos: "RB", x: 85, y: 75 },
+    { pos: "LM", x: 15, y: 50 },
+    { pos: "CM", x: 30, y: 50 },
+    { pos: "CM", x: 50, y: 47 },
+    { pos: "CM", x: 70, y: 50 },
+    { pos: "RM", x: 85, y: 50 },
+    { pos: "ST", x: 50, y: 20 }
+  ],
+  "5-4-1": [
+    { pos: "GK", x: 50, y: 92 },
+    { pos: "LWB", x: 10, y: 75 },
+    { pos: "CB", x: 25, y: 80 },
+    { pos: "CB", x: 50, y: 80 },
+    { pos: "CB", x: 75, y: 80 },
+    { pos: "RWB", x: 90, y: 75 },
+    { pos: "LM", x: 25, y: 50 },
+    { pos: "CM", x: 40, y: 45 },
+    { pos: "CM", x: 60, y: 45 },
+    { pos: "RM", x: 75, y: 50 },
+    { pos: "ST", x: 50, y: 20 }
+  ],
+  "3-4-2-1": [
+    { pos: "GK", x: 50, y: 92 },
+    { pos: "CB", x: 25, y: 75 },
+    { pos: "CB", x: 50, y: 75 },
+    { pos: "CB", x: 75, y: 75 },
+    { pos: "LM", x: 15, y: 55 },
+    { pos: "CM", x: 35, y: 50 },
+    { pos: "CM", x: 65, y: 50 },
+    { pos: "RM", x: 85, y: 55 },
+    { pos: "CAM", x: 35, y: 30 },
+    { pos: "CAM", x: 65, y: 30 },
+    { pos: "ST", x: 50, y: 15 }
+  ],
+  "3-3-3-1": [
+    { pos: "GK", x: 50, y: 92 },
+    { pos: "CB", x: 25, y: 75 },
+    { pos: "CB", x: 50, y: 75 },
+    { pos: "CB", x: 75, y: 75 },
+    { pos: "CM", x: 25, y: 52 },
+    { pos: "CM", x: 50, y: 48 },
+    { pos: "CM", x: 75, y: 52 },
+    { pos: "LW", x: 15, y: 30 },
+    { pos: "CAM", x: 50, y: 32 },
+    { pos: "RW", x: 85, y: 30 },
+    { pos: "ST", x: 50, y: 15 }
+  ],
+  "4-2-2-2": [
+    { pos: "GK", x: 50, y: 92 },
+    { pos: "LB", x: 15, y: 75 },
+    { pos: "CB", x: 35, y: 75 },
+    { pos: "CB", x: 65, y: 75 },
+    { pos: "RB", x: 85, y: 75 },
+    { pos: "CDM", x: 35, y: 58 },
+    { pos: "CDM", x: 65, y: 58 },
+    { pos: "CAM", x: 35, y: 35 },
+    { pos: "CAM", x: 65, y: 35 },
+    { pos: "ST", x: 35, y: 18 },
+    { pos: "ST", x: 65, y: 18 }
   ]
 };
+
+let currentFormation = "4-3-3";
+let positionsData = {}; // Store assigned player data
+let searchTimeout = null;
+let isCustomMode = false; // Toggle between real and custom mode
+let selectedImage = null; // Store selected custom image
 
 const pitch = document.getElementById("pitch");
 const formationSelect = document.getElementById("formationSelect");
 const positionSelect = document.getElementById("positionSelect");
+const searchResults = document.getElementById("searchResults");
+const searchPlayerInput = document.getElementById("searchPlayerInput");
+const searchBtn = document.getElementById("searchBtn");
+const apiStatus = document.getElementById("apiStatus");
+const modeToggle = document.getElementById("modeToggle");
+const realPlayerControls = document.getElementById("realPlayerControls");
+const customPlayerControls = document.getElementById("customPlayerControls");
+const customPlayerName = document.getElementById("customPlayerName");
+const addCustomBtn = document.getElementById("addCustomBtn");
+const imageUpload = document.getElementById("imageUpload");
+const imagePreview = document.getElementById("imagePreview");
 
-function populateFormationOptions() {
-  for (const key in formations) {
-    const option = document.createElement("option");
-    option.value = key;
-    option.textContent = key;
-    formationSelect.appendChild(option);
-  }
+// API Configuration - Replace with your actual API key
+const API_CONFIG = {
+  key: "bcab27f226mshbbfdb58b62c3deap119b0ajsn571c0ef7a665", // Replace this with your actual RapidAPI key
+  host: "api-football-v1.p.rapidapi.com",
+  baseUrl: "https://api-football-v1.p.rapidapi.com/v3"
+};
+
+// Preset avatar generators
+function generateAvatarSVG(color, initial = '?') {
+  return `data:image/svg+xml;base64,${btoa(`
+    <svg width="40" height="40" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="20" cy="20" r="20" fill="${color}"/>
+      <text x="20" y="28" font-family="Arial" font-size="16" fill="white" text-anchor="middle" font-weight="bold">${initial}</text>
+    </svg>
+  `)}`;
 }
 
-function renderFormation() {
-  pitch.innerHTML = "";
-  positionSelect.innerHTML = "";
+function toggleMode() {
+  isCustomMode = !isCustomMode;
+  modeToggle.classList.toggle('active', isCustomMode);
 
-  const formation = formations[formationSelect.value];
-  formation.forEach(player => {
-    const el = document.createElement("div");
-    el.className = "position";
-    el.style.left = `${player.x}%`;
-    el.style.top = `${player.y}%`;
-    el.style.transform = "translate(-50%, -50%)";
-    el.setAttribute("data-pos", player.pos);
-    el.setAttribute("draggable", "true");
+  // Update mode labels
+  document.getElementById('realModeLabel').classList.toggle('active', !isCustomMode);
+  document.getElementById('customModeLabel').classList.toggle('active', isCustomMode);
 
-    el.innerHTML = `<img src="/static/player.png"><span>${player.pos}</span>`;
-    pitch.appendChild(el);
+  // Show/hide appropriate controls
+  realPlayerControls.style.display = isCustomMode ? 'none' : 'block';
+  customPlayerControls.style.display = isCustomMode ? 'block' : 'none';
 
-    const opt = document.createElement("option");
-    opt.value = player.pos;
-    opt.textContent = player.pos;
-    positionSelect.appendChild(opt);
+  // Clear search results and inputs
+  clearSearchResults();
+  searchPlayerInput.value = '';
+  customPlayerName.value = '';
+  selectedImage = null;
+  imagePreview.innerHTML = '';
 
-    makeDraggable(el);
-  });
+  // Update pitch styling
+  updatePitchStyling();
+
+  // Show status
+  showApiStatus(
+    isCustomMode ?
+    "🎨 Custom Mode: Add your own players with custom names!" :
+    "⚽ Real Player Mode: Search for professional football players!",
+    isCustomMode ? 'custom' : 'success'
+  );
 }
 
-function makeDraggable(el) {
-  let offsetX, offsetY;
-
-  el.addEventListener("dragstart", e => {
-    offsetX = e.offsetX;
-    offsetY = e.offsetY;
-  });
-
-  pitch.addEventListener("dragover", e => e.preventDefault());
-
-  pitch.addEventListener("drop", e => {
-    if (e.target === pitch) {
-      const x = ((e.clientX - pitch.getBoundingClientRect().left - offsetX) / pitch.clientWidth) * 100;
-      const y = ((e.clientY - pitch.getBoundingClientRect().top - offsetY) / pitch.clientHeight) * 100;
-      el.style.left = `${x}%`;
-      el.style.top = `${y}%`;
+function updatePitchStyling() {
+  const positions = document.querySelectorAll('.position');
+  positions.forEach(pos => {
+    if (isCustomMode) {
+      pos.classList.add('custom-mode');
+    } else {
+      pos.classList.remove('custom-mode');
     }
   });
 }
 
-function assignManualName() {
-  const selectedPos = positionSelect.value;
-  const name = document.getElementById("manualNameInput").value.trim();
-  if (!selectedPos || !name) return;
+function showApiStatus(message, type = 'info') {
+  apiStatus.style.display = 'block';
+  apiStatus.className = `api-status ${type}`;
+  apiStatus.textContent = message;
 
-  const el = document.querySelector(`.position[data-pos='${selectedPos}']`);
-  if (!el) return;
-
-  el.querySelector("span").textContent = name;
-  el.querySelector("img").style.display = "none";
-  document.getElementById("manualNameInput").value = "";
+  if (type === 'success' || type === 'custom') {
+    setTimeout(() => {
+      apiStatus.style.display = 'none';
+    }, 3000);
+  }
 }
 
-formationSelect.addEventListener("change", renderFormation);
-populateFormationOptions();
-formationSelect.value = "433";
-renderFormation();
+function populateFormationSelect() {
+  formationSelect.innerHTML = "";
+  for (const formation in formations) {
+    const option = document.createElement("option");
+    option.value = formation;
+    option.textContent = formation;
+    formationSelect.appendChild(option);
+  }
+  formationSelect.value = currentFormation;
+}
+
+function populatePositionSelect() {
+  positionSelect.innerHTML = "";
+  const positions = formations[currentFormation];
+  const uniquePositions = [...new Set(positions.map(p => p.pos))];
+
+  uniquePositions.forEach((pos, index) => {
+    const option = document.createElement("option");
+    const count = positions.filter(p => p.pos === pos).length;
+    option.value = pos + (count > 1 ? `_${index + 1}` : '');
+    option.textContent = pos + (count > 1 ? ` ${index + 1}` : '');
+    positionSelect.appendChild(option);
+  });
+}
+
+function renderFormation() {
+  pitch.innerHTML = "";
+  formations[currentFormation].forEach(({ pos, x, y }, index) => {
+    const div = document.createElement("div");
+    div.className = "position";
+    if (isCustomMode) {
+      div.classList.add("custom-mode");
+    }
+    div.style.left = x + "%";
+    div.style.top = y + "%";
+
+    const posKey = pos + (formations[currentFormation].filter(p => p.pos === pos).length > 1 ? `_${index + 1}` : '');
+    div.id = "pos_" + posKey;
+    div.setAttribute("data-pos", posKey);
+
+    const playerData = positionsData[posKey];
+
+    if (playerData && playerData.image) {
+      const img = document.createElement("img");
+      img.src = playerData.image;
+      img.alt = playerData.name;
+      img.onerror = function() {
+        this.style.display = 'none';
+        div.innerHTML = `<div class="player-name">${playerData.name}</div>`;
+      };
+      div.appendChild(img);
+
+      const nameSpan = document.createElement("div");
+      nameSpan.className = "player-name";
+      nameSpan.textContent = playerData.name.length > 8 ? playerData.name.substring(0, 8) + "..." : playerData.name;
+      div.appendChild(nameSpan);
+    } else {
+      div.innerHTML = `<div class="player-name">${pos}</div>`;
+    }
+
+    // Add double-click to remove player
+    div.ondblclick = function() {
+      delete positionsData[posKey];
+      renderFormation();
+      showApiStatus(`Player removed from ${pos}`, 'success');
+    };
+
+    pitch.appendChild(div);
+    makeDraggable(div);
+  });
+}
+
+function makeDraggable(element) {
+  let isDragging = false;
+  let offsetX, offsetY;
+
+  element.onmousedown = function (e) {
+    isDragging = true;
+    element.classList.add("dragging");
+    const rect = element.getBoundingClientRect();
+    offsetX = e.clientX - rect.left - rect.width / 2;
+    offsetY = e.clientY - rect.top - rect.height / 2;
+
+    document.onmousemove = dragMove;
+    document.onmouseup = dragEnd;
+    e.preventDefault();
+  };
+
+  function dragMove(e) {
+    if (!isDragging) return;
+
+    const pitchRect = pitch.getBoundingClientRect();
+    let newX = e.clientX - pitchRect.left - offsetX;
+    let newY = e.clientY - pitchRect.top - offsetY;
+
+    // Keep within pitch boundaries
+    newX = Math.max(40, Math.min(newX, pitch.clientWidth - 40));
+    newY = Math.max(40, Math.min(newY, pitch.clientHeight - 40));
+
+    element.style.left = (newX / pitch.clientWidth) * 100 + "%";
+    element.style.top = (newY / pitch.clientHeight) * 100 + "%";
+  }
+
+  function dragEnd() {
+    isDragging = false;
+    element.classList.remove("dragging");
+    document.onmousemove = null;
+    document.onmouseup = null;
+  }
+}
+
+// Event Listeners
+formationSelect.onchange = () => {
+  currentFormation = formationSelect.value;
+  positionsData = {}; // Reset players when changing formation
+  populatePositionSelect();
+  renderFormation();
+  clearSearchResults();
+};
+
+positionSelect.onchange = () => {
+  clearSearchResults();
+  searchPlayerInput.value = "";
+  customPlayerName.value = "";
+};
+
+// Auto-search as user types (with debounce) - only in real mode
+searchPlayerInput.oninput = () => {
+  if (isCustomMode) return;
+
+  clearTimeout(searchTimeout);
+  searchTimeout = setTimeout(() => {
+    if (searchPlayerInput.value.trim().length > 2) {
+      searchPlayer();
+    } else {
+      clearSearchResults();
+    }
+  }, 500);
+};
+
+// Enter key search
+searchPlayerInput.onkeypress = (e) => {
+  if (e.key === 'Enter' && !isCustomMode) {
+    searchPlayer();
+  }
+};
+
+// Custom mode Enter key
+customPlayerName.onkeypress = (e) => {
+  if (e.key === 'Enter' && isCustomMode) {
+    addCustomPlayer();
+  }
+};
+
+function clearSearchResults() {
+  searchResults.innerHTML = "";
+}
+
+function previewImage() {
+  const file = imageUpload.files[0];
+  if (file) {
+    const reader = new FileReader();
+    reader.onload = function(e) {
+      selectedImage = e.target.result;
+      imagePreview.innerHTML = `
+        <div class="image-preview">
+          <img src="${selectedImage}" alt="Preview" />
+          <div class="remove-img" onclick="clearSelectedImage()">×</div>
+        </div>
+      `;
+    };
+    reader.readAsDataURL(file);
+  }
+}
+
+function clearSelectedImage() {
+  selectedImage = null;
+  imagePreview.innerHTML = '';
+  imageUpload.value = '';
+}
+
+function selectPresetAvatar(src) {
+  selectedImage = src;
+  imagePreview.innerHTML = `
+    <div class="image-preview">
+      <img src="${selectedImage}" alt="Preset Avatar" />
+      <div class="remove-img" onclick="clearSelectedImage()">×</div>
+    </div>
+  `;
+}
+
+function addCustomPlayer() {
+  const name = customPlayerName.value.trim();
+  const position = positionSelect.value;
+
+  if (!name) {
+    showApiStatus("Please enter a player name!", 'error');
+    return;
+  }
+
+  if (!position) {
+    showApiStatus("Please select a position!", 'error');
+    return;
+  }
+
+  // Use selected image or generate a default avatar
+  let playerImage = selectedImage;
+  if (!playerImage) {
+    const colors = ['#4CAF50', '#FF4588', '#2196F3', '#FF9800', '#9C27B0', '#F44336'];
+    const randomColor = colors[Math.floor(Math.random() * colors.length)];
+    const initial = name.charAt(0).toUpperCase();
+    playerImage = generateAvatarSVG(randomColor, initial);
+  }
+
+  assignPlayerToPosition(position, name, playerImage);
+
+  // Clear form
+  customPlayerName.value = '';
+  clearSelectedImage();
+
+  showApiStatus(`${name} added to ${position}!`, 'custom');
+}
+
+async function searchPlayer() {
+  if (isCustomMode) return; // Don't search in custom mode
+
+  const query = searchPlayerInput.value.trim();
+  if (!query) {
+    showApiStatus("Please enter a player name to search.", 'error');
+    return;
+  }
+
+  if (query.length < 2) {
+    showApiStatus("Please enter at least 2 characters.", 'error');
+    return;
+  }
+
+  // Check if API key is set
+  if (API_CONFIG.key === "bcab27f226mshbbfdb58b62c3deap119b0ajsn571c0ef7a665") {
+    searchResults.innerHTML = `
+      <div class="error">
+        <strong>API Key Required:</strong><br>
+        To search for real players, you need to add your API key from RapidAPI.<br>
+        <small>Get one at: <a href="https://rapidapi.com/api-sports/api/api-football" target="_blank">API-Football on RapidAPI</a></small><br>
+        <small>Or switch to Custom Mode to add your own players!</small>
+      </div>
+    `;
+    return;
+  }
+
+  const position = positionSelect.value;
+  searchResults.innerHTML = '<div class="loading">🔍 Searching for players...</div>';
+  searchBtn.disabled = true;
+  searchBtn.textContent = "Searching...";
+
+  try {
+    const response = await fetch(
+      `${API_CONFIG.baseUrl}/players?search=${encodeURIComponent(query)}&page=1`,
+      {
+        method: "GET",
+        headers: {
+          "X-RapidAPI-Key": API_CONFIG.key,
+          "X-RapidAPI-Host": API_CONFIG.host
+        }
+      }
+    );
+
+    if (!response.ok) {
+      if (response.status === 403) {
+        throw new Error("Invalid API key or subscription required");
+      } else if (response.status === 429) {
+        throw new Error("API rate limit exceeded. Please try again later.");
+      } else {
+        throw new Error(`API Error: ${response.status} ${response.statusText}`);
+      }
+    }
+
+    const data = await response.json();
+
+    searchResults.innerHTML = "";
+
+    if (!data.response || data.response.length === 0) {
+      searchResults.innerHTML = '<div class="no-results">No players found. Try a different search term.</div>';
+      return;
+    }
+
+    showApiStatus(`Found ${data.response.length} players`, 'success');
+
+    // Display results (limit to top 10 for performance)
+    data.response.slice(0, 10).forEach(item => {
+      const player = item.player;
+      const statistics = item.statistics && item.statistics.length > 0 ? item.statistics[0] : null;
+
+      const playerDiv = document.createElement("div");
+      playerDiv.className = "result";
+
+      const playerImage = player.photo || 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNTAiIGhlaWdodD0iNTAiIHZpZXdCb3g9IjAgMCA1MCA1MCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPGNpcmNsZSBjeD0iMjUiIGN5PSIyNSIgcj0iMjUiIGZpbGw9IiNlMGUwZTAiLz4KPHN2ZyB3aWR0aD0iMjQiIGhlaWdodD0iMjQiIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIiB4PSIxMyIgeT0iMTMiPgo8cGF0aCBkPSJNMTIgMTJDMTQuMjA5MSAxMiAxNiAxMC4yMDkxIDE2IDhDMTYgNS43OTA5IDE0LjIwOTEgNCAxMiA0QzkuNzkwODYgNCA4IDUuNzkwOSA4IDhDOCAxMC4yMDkxIDkuNzkwODYgMTIgMTIgMTJaIiBmaWxsPSIjOTk5Ii8+CjxwYXRoIGQ9Ik0xMiAxNEM5LjMzIDIwIDQgMTcuMzMgNCAxNEM0IDEyLjY3IDcuMzMgMTIgMTIgMTJDMTYuNjcgMTIgMjAgMTIuNjcgMjAgMTRDMjAgMTcuMzMgMTQuNjcgMjAgMTIgMjBaIiBmaWxsPSIjOTk5Ii8+Cjwvc3ZnPgo8L3N2Zz4K';
+
+      playerDiv.innerHTML = `
+        <img src="${playerImage}" alt="${player.name}" />
+        <div class="result-info">
+          <div class="result-name">${player.name}</div>
+          <div class="result-details">
+            ${player.nationality ? `🌍 ${player.nationality}` : ''}
+            ${player.age ? `📅 ${player.age} years` : ''}
+            ${statistics && statistics.team ? `⚽ ${statistics.team.name}` : ''}
+          </div>
+        </div>
+      `;
+
+      playerDiv.onclick = () => {
+        assignPlayerToPosition(position, player.name, playerImage);
+        clearSearchResults();
+        searchPlayerInput.value = "";
+        showApiStatus(`${player.name} assigned to ${position}`, 'success');
+      };
+
+      searchResults.appendChild(playerDiv);
+    });
+
+  } catch (error) {
+    console.error("API Error:", error);
+    searchResults.innerHTML = `
+      <div class="error">
+        <strong>Error:</strong> ${error.message}<br>
+        <small>Please check your API key and internet connection.</small>
+      </div>
+    `;
+    showApiStatus(`Error: ${error.message}`, 'error');
+  } finally {
+    searchBtn.disabled = false;
+    searchBtn.textContent = "🔍 Search Player";
+  }
+}
+
+function assignPlayerToPosition(pos, name, image) {
+  positionsData[pos] = { name, image };
+  renderFormation(); // Re-render to show the new player
+}
+
+// Initialize preset avatars
+function initializePresetAvatars() {
+  const colors = ['#4CAF50', '#FF4588', '#2196F3', '#FF9800', '#9C27B0', '#F44336'];
+  const presetContainer = document.querySelector('.preset-avatars');
+
+  presetContainer.innerHTML = '';
+
+  colors.forEach((color, index) => {
+    const avatar = document.createElement('img');
+    avatar.src = generateAvatarSVG(color, '⚽');
+    avatar.className = 'preset-avatar';
+    avatar.onclick = () => selectPresetAvatar(avatar.src);
+    presetContainer.appendChild(avatar);
+  });
+}
+
+// Initialize the application
+document.addEventListener('DOMContentLoaded', () => {
+  populateFormationSelect();
+  populatePositionSelect();
+  renderFormation();
+  initializePresetAvatars();
+
+  // Show initial status
+  showApiStatus("⚽ Real Player Mode: Search for professional football players!", 'success');
+});
 </script>
+
 </body>
 </html>
